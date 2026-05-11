@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentLedger — AI Agent Cost Kill Switch</title>
+<meta name="description" content="Stop runaway AI agent costs before they destroy your budget. Drop-in proxy, zero code changes. Budget enforcement, kill switches, and real-time cost intelligence.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#07080A;--bg2:#0C0E12;--bg3:#12151B;--bg4:#1A1E26;
+  --text:#E8EAED;--text2:#9AA0AB;--text3:#5E6572;
+  --green:#00E87B;--green2:#00C968;--green-glow:rgba(0,232,123,0.15);
+  --red:#FF4D6A;--amber:#FFAA2C;--blue:#3B82F6;
+  --border:#1E2330;--border2:#2A3040;
+  --font:'DM Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 2rem;backdrop-filter:blur(20px);background:rgba(7,8,10,0.8);border-bottom:1px solid var(--border);transition:all .3s}
+.nav-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:1.15rem;letter-spacing:-.02em}
+.logo-icon{width:32px;height:32px;border-radius:8px;background:var(--green);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;color:var(--bg);font-size:.8rem}
+.nav-links{display:flex;gap:2.5rem;align-items:center}
+.nav-links a{color:var(--text2);font-size:.9rem;font-weight:500;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1.5rem;border-radius:8px;font-weight:600;font-size:.9rem;transition:all .2s;border:none;cursor:pointer;font-family:var(--font)}
+.btn-primary{background:var(--green);color:var(--bg)}
+.btn-primary:hover{background:#00ff88;box-shadow:0 0 30px rgba(0,232,123,0.3)}
+.btn-outline{border:1px solid var(--border2);color:var(--text);background:transparent}
+.btn-outline:hover{border-color:var(--text3);background:var(--bg3)}
+.btn-ghost{background:transparent;color:var(--text2);padding:.5rem 1rem}
+.btn-ghost:hover{color:var(--text)}
+
+/* ── HERO ── */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:8rem 2rem 6rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-200px;left:50%;transform:translateX(-50%);width:800px;height:800px;background:radial-gradient(circle,rgba(0,232,123,0.06) 0%,transparent 70%);pointer-events:none}
+.hero-inner{max-width:1280px;margin:0 auto;width:100%;position:relative;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem 1rem;border-radius:100px;border:1px solid var(--border2);background:var(--bg2);color:var(--green);font-size:.8rem;font-weight:600;font-family:var(--mono);margin-bottom:2rem;animation:fadeUp .8s ease}
+.hero-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-size:clamp(2.8rem,6vw,5rem);font-weight:700;line-height:1.05;letter-spacing:-.04em;max-width:900px;margin-bottom:1.5rem;animation:fadeUp .8s ease .1s both}
+.hero h1 .accent{color:var(--green)}
+.hero h1 .strike{color:var(--red);text-decoration:line-through;text-decoration-thickness:3px;opacity:.7}
+.hero-sub{font-size:1.25rem;color:var(--text2);max-width:620px;line-height:1.7;margin-bottom:2.5rem;animation:fadeUp .8s ease .2s both}
+.hero-actions{display:flex;gap:1rem;flex-wrap:wrap;animation:fadeUp .8s ease .3s both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── CODE BLOCK ── */
+.hero-code{margin-top:3.5rem;max-width:720px;animation:fadeUp .8s ease .4s both}
+.code-window{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.code-titlebar{display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;border-bottom:1px solid var(--border);background:var(--bg3)}
+.code-dot{width:10px;height:10px;border-radius:50%}
+.code-dot.r{background:#FF5F57}.code-dot.y{background:#FEBC2E}.code-dot.g{background:#28C840}
+.code-title{color:var(--text3);font-size:.75rem;font-family:var(--mono);margin-left:.5rem}
+.code-body{padding:1.25rem 1.5rem;font-family:var(--mono);font-size:.85rem;line-height:1.8;overflow-x:auto}
+.code-body .comment{color:var(--text3)}
+.code-body .key{color:var(--blue)}
+.code-body .str{color:var(--green)}
+.code-body .num{color:var(--amber)}
+
+/* ── STATS BAR ── */
+.stats-bar{padding:4rem 2rem;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--bg2)}
+.stats-inner{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2rem}
+.stat{text-align:center}
+.stat-num{font-size:2.5rem;font-weight:700;font-family:var(--mono);letter-spacing:-.03em}
+.stat-num.green{color:var(--green)}
+.stat-num.red{color:var(--red)}
+.stat-num.amber{color:var(--amber)}
+.stat-num.blue{color:var(--blue)}
+.stat-label{color:var(--text2);font-size:.85rem;margin-top:.25rem}
+
+/* ── SECTIONS ── */
+section{padding:6rem 2rem}
+.section-inner{max-width:1280px;margin:0 auto}
+.section-label{font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:.15em;margin-bottom:.75rem}
+.section-title{font-size:clamp(2rem,4vw,3rem);font-weight:700;line-height:1.15;letter-spacing:-.03em;max-width:700px;margin-bottom:1rem}
+.section-sub{color:var(--text2);font-size:1.1rem;max-width:560px;margin-bottom:3rem}
+
+/* ── PROBLEM ── */
+.problem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.problem-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:2rem;transition:all .3s;position:relative;overflow:hidden}
+.problem-card:hover{border-color:var(--red);transform:translateY(-2px)}
+.problem-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--red);opacity:0;transition:opacity .3s}
+.problem-card:hover::before{opacity:1}
+.problem-icon{width:48px;height:48px;border-radius:10px;background:rgba(255,77,106,0.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:1.25rem}
+.problem-card h3{font-size:1.15rem;font-weight:600;margin-bottom:.75rem}
+.problem-card p{color:var(--text2);font-size:.9rem;line-height:1.7}
+.problem-stat{font-family:var(--mono);font-size:2rem;font-weight:700;color:var(--red);margin-bottom:.5rem;display:block}
+
+/* ── FEATURES ── */
+.features-section{background:var(--bg2)}
+.features-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem}
+.feature-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:2.5rem;transition:all .3s}
+.feature-card:hover{border-color:var(--green);transform:translateY(-2px)}
+.feature-card.featured{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;background:linear-gradient(135deg,var(--bg) 0%,rgba(0,232,123,0.03) 100%)}
+.feature-num{font-family:var(--mono);font-size:.7rem;color:var(--green);font-weight:600;margin-bottom:1rem;letter-spacing:.1em}
+.feature-card h3{font-size:1.3rem;font-weight:600;margin-bottom:.75rem}
+.feature-card p{color:var(--text2);font-size:.9rem;line-height:1.7}
+.feature-visual{background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:1.5rem;font-family:var(--mono);font-size:.8rem}
+.feature-meter{height:8px;background:var(--bg3);border-radius:4px;margin-top:.75rem;overflow:hidden}
+.feature-meter-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.meter-green{background:var(--green);width:34%}
+.meter-amber{background:var(--amber);width:67%}
+.meter-red{background:var(--red);width:92%}
+
+/* ── HOW IT WORKS ── */
+.how-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;counter-reset:step}
+.how-step{position:relative;padding:2rem;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.how-step::before{counter-increment:step;content:counter(step);font-family:var(--mono);font-size:3rem;font-weight:700;color:var(--bg4);position:absolute;top:1rem;right:1.5rem}
+.how-step h3{font-size:1.1rem;font-weight:600;margin-bottom:.75rem;padding-right:2rem}
+.how-step p{color:var(--text2);font-size:.9rem;line-height:1.7}
+.how-step code{display:block;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:.75rem 1rem;margin-top:1rem;font-family:var(--mono);font-size:.78rem;color:var(--green);word-break:break-all}
+.how-arrow{display:flex;align-items:center;justify-content:center;color:var(--text3);font-size:1.5rem;align-self:center}
+
+/* ── PRICING ── */
+.pricing-section{background:var(--bg2)}
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;max-width:1000px;margin:0 auto}
+.price-card{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:2.5rem;transition:all .3s;position:relative}
+.price-card.popular{border-color:var(--green);box-shadow:0 0 40px rgba(0,232,123,0.08)}
+.price-card.popular::before{content:'MOST POPULAR';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--green);color:var(--bg);font-size:.7rem;font-weight:700;font-family:var(--mono);padding:.3rem 1rem;border-radius:100px;letter-spacing:.05em}
+.price-tier{font-size:.85rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.5rem}
+.price-amount{font-size:3rem;font-weight:700;font-family:var(--mono);letter-spacing:-.03em}
+.price-amount span{font-size:1rem;color:var(--text3);font-weight:400}
+.price-desc{color:var(--text2);font-size:.9rem;margin:.75rem 0 2rem;line-height:1.6}
+.price-features{list-style:none;margin-bottom:2rem}
+.price-features li{padding:.5rem 0;font-size:.88rem;color:var(--text2);display:flex;align-items:flex-start;gap:.6rem}
+.price-features li::before{content:'✓';color:var(--green);font-weight:700;flex-shrink:0}
+.price-cta{width:100%;padding:.85rem;text-align:center;border-radius:8px;font-weight:600;font-size:.9rem}
+
+/* ── DASHBOARD PREVIEW ── */
+.dash-preview{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-top:3rem}
+.dash-topbar{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;border-bottom:1px solid var(--border);background:var(--bg3)}
+.dash-topbar-left{display:flex;align-items:center;gap:1rem}
+.dash-tab{padding:.4rem 1rem;border-radius:6px;font-size:.8rem;font-weight:500;color:var(--text3)}
+.dash-tab.active{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border)}
+.dash-cell{background:var(--bg2);padding:1.5rem}
+.dash-cell-label{font-size:.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;font-family:var(--mono);margin-bottom:.5rem}
+.dash-cell-value{font-size:1.8rem;font-weight:700;font-family:var(--mono)}
+.dash-cell-change{font-size:.75rem;font-family:var(--mono);margin-top:.25rem}
+.dash-cell-change.up{color:var(--red)}.dash-cell-change.down{color:var(--green)}
+.dash-chart{grid-column:span 3;padding:2rem;background:var(--bg2)}
+.chart-bars{display:flex;align-items:flex-end;gap:4px;height:120px;padding-top:1rem}
+.chart-bar{flex:1;border-radius:3px 3px 0 0;min-width:0;transition:all .3s}
+.chart-bar:hover{opacity:.8}
+.chart-labels{display:flex;justify-content:space-between;margin-top:.5rem}
+.chart-labels span{font-size:.65rem;color:var(--text3);font-family:var(--mono)}
+
+/* ── TESTIMONIALS ── */
+.test-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem}
+.test-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:2rem}
+.test-quote{font-size:.95rem;line-height:1.7;color:var(--text2);margin-bottom:1.5rem;font-style:italic}
+.test-author{display:flex;align-items:center;gap:.75rem}
+.test-avatar{width:40px;height:40px;border-radius:50%;background:var(--bg4);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;color:var(--green);font-family:var(--mono)}
+.test-name{font-weight:600;font-size:.9rem}
+.test-role{font-size:.8rem;color:var(--text3)}
+.test-saving{font-family:var(--mono);color:var(--green);font-weight:600;font-size:.85rem;margin-top:1rem;display:inline-block;padding:.25rem .75rem;background:rgba(0,232,123,0.08);border-radius:4px}
+
+/* ── CTA ── */
+.cta-section{text-align:center;padding:8rem 2rem;position:relative}
+.cta-section::before{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:600px;height:600px;background:radial-gradient(circle,rgba(0,232,123,0.06) 0%,transparent 70%);pointer-events:none}
+.cta-section .section-title{max-width:none;margin-left:auto;margin-right:auto}
+.cta-section .section-sub{margin-left:auto;margin-right:auto;margin-bottom:2.5rem}
+.cta-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+
+/* ── FOOTER ── */
+footer{border-top:1px solid var(--border);padding:4rem 2rem 2rem;background:var(--bg)}
+.footer-inner{max-width:1280px;margin:0 auto}
+.footer-top{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:3rem;margin-bottom:3rem}
+.footer-brand p{color:var(--text3);font-size:.85rem;margin-top:.75rem;max-width:280px;line-height:1.6}
+.footer-col h4{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:1rem}
+.footer-col a{display:block;color:var(--text2);font-size:.88rem;padding:.3rem 0;transition:color .2s}
+.footer-col a:hover{color:var(--text)}
+.footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:2rem;border-top:1px solid var(--border);color:var(--text3);font-size:.8rem}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .stats-inner,.problem-grid,.features-grid,.how-steps,.pricing-grid,.test-grid{grid-template-columns:1fr}
+  .feature-card.featured{grid-column:span 1;grid-template-columns:1fr}
+  .footer-top{grid-template-columns:1fr 1fr}
+  .dash-grid{grid-template-columns:1fr}
+  .dash-chart{grid-column:span 1}
+  .nav-links{display:none}
+  .hero h1{font-size:2.4rem}
+}
+
+/* ── ANIMATIONS ── */
+.reveal{opacity:0;transform:translateY(30px);transition:all .6s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.stagger>*{opacity:0;transform:translateY(20px);transition:all .5s ease}
+.stagger.visible>*:nth-child(1){opacity:1;transform:none;transition-delay:0s}
+.stagger.visible>*:nth-child(2){opacity:1;transform:none;transition-delay:.1s}
+.stagger.visible>*:nth-child(3){opacity:1;transform:none;transition-delay:.2s}
+.stagger.visible>*:nth-child(4){opacity:1;transform:none;transition-delay:.3s}
+
+/* ── GRID BACKGROUND ── */
+.grid-bg{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.03;background-image:linear-gradient(var(--text3) 1px,transparent 1px),linear-gradient(90deg,var(--text3) 1px,transparent 1px);background-size:60px 60px}
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<!-- NAV -->
+<nav>
+<div class="nav-inner">
+  <a href="#" class="logo">
+    <div class="logo-icon">AL</div>
+    AgentLedger
+  </a>
+  <div class="nav-links">
+    <a href="#problem">Problem</a>
+    <a href="#features">Features</a>
+    <a href="#how">How It Works</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#signup" class="btn btn-primary">Start Free →</a>
+  </div>
+</div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+<div class="hero-inner">
+  <div class="hero-badge">● NOW IN PRIVATE BETA — ACCEPTING 50 TEAMS</div>
+  <h1>Your AI agents are <span class="strike">burning</span> <span class="accent">spending</span> money while you sleep.</h1>
+  <p class="hero-sub">AgentLedger is the drop-in proxy that gives you real-time cost tracking, budget enforcement, and automatic kill switches for every AI agent in your stack. Zero code changes. One URL swap.</p>
+  <div class="hero-actions">
+    <a href="#signup" class="btn btn-primary">Start Free — 10K Runs/mo →</a>
+    <a href="#how" class="btn btn-outline">See How It Works</a>
+  </div>
+
+  <div class="hero-code">
+    <div class="code-window">
+      <div class="code-titlebar">
+        <span class="code-dot r"></span><span class="code-dot y"></span><span class="code-dot g"></span>
+        <span class="code-title">terminal — 2 seconds to integrate</span>
+      </div>
+      <div class="code-body">
+        <span class="comment"># Before — unmonitored, unbudgeted, uncontrolled</span><br>
+        <span class="key">OPENAI_BASE_URL</span>=<span class="str">"https://api.openai.com/v1"</span><br><br>
+        <span class="comment"># After — full cost intelligence + kill switch</span><br>
+        <span class="key">OPENAI_BASE_URL</span>=<span class="str">"https://proxy.agentledger.dev/v1"</span><br>
+        <span class="key">AGENTLEDGER_BUDGET</span>=<span class="num">"$50/agent/day"</span><br>
+        <span class="key">AGENTLEDGER_KILL_ON</span>=<span class="str">"loop_detected,budget_exceeded"</span>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+<div class="stats-inner stagger" id="stats">
+  <div class="stat">
+    <div class="stat-num red">$400M+</div>
+    <div class="stat-label">Leaked in unbudgeted AI agent spend (Fortune 500, 2025)</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num amber">73%</div>
+    <div class="stat-label">Of enterprise AI projects go over budget</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num green">38.7%</div>
+    <div class="stat-label">Cost reduction with real-time monitoring on day one</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num blue">&lt; 1 in 5</div>
+    <div class="stat-label">Companies have token-level monitoring at launch</div>
+  </div>
+</div>
+</div>
+
+<!-- PROBLEM -->
+<section id="problem">
+<div class="section-inner">
+  <div class="section-label">The Problem</div>
+  <h2 class="section-title">AI agents are the most expensive employees you can't see.</h2>
+  <p class="section-sub">Your agents are running 24/7. But you have no idea what they're actually costing you — until the invoice arrives.</p>
+  <div class="problem-grid stagger">
+    <div class="problem-card">
+      <div class="problem-icon">🔄</div>
+      <span class="problem-stat">$4,300</span>
+      <h3>Runaway Loop Costs</h3>
+      <p>A single agent stuck in a reasoning loop overnight can burn thousands before anyone notices. The average overnight runaway costs $4,300.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">👻</div>
+      <span class="problem-stat">40–60%</span>
+      <h3>Hidden TCO Gap</h3>
+      <p>The visible costs on your vendor quote are only 50-60% of what you'll actually spend. Token costs, retries, tool calls, and egress fees compound silently.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-icon">🔌</div>
+      <span class="problem-stat">6+ hrs</span>
+      <h3>Integration Hell</h3>
+      <p>Existing observability tools require SDK integration, code instrumentation, and days of engineering work. Most teams skip it and fly blind.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section" id="features">
+<div class="section-inner">
+  <div class="section-label">Capabilities</div>
+  <h2 class="section-title">Everything you need to control AI agent spend.</h2>
+  <p class="section-sub">Real-time visibility, automatic enforcement, zero integration friction.</p>
+  <div class="features-grid stagger">
+    <div class="feature-card featured">
+      <div>
+        <div class="feature-num">01 — KILL SWITCH</div>
+        <h3>Automatic Runaway Detection & Termination</h3>
+        <p>AgentLedger detects recursive loops, budget overruns, and anomalous token patterns in real-time. When a runaway is detected, the kill switch activates instantly — stopping the agent before it drains your budget. Set per-agent, per-team, or org-wide limits.</p>
+      </div>
+      <div class="feature-visual">
+        <div style="color:var(--text3);margin-bottom:1rem">Agent: order-processor-7</div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:.25rem">
+          <span style="color:var(--text2)">Token burn rate</span>
+          <span style="color:var(--red);font-weight:600">↑ 847% anomaly</span>
+        </div>
+        <div class="feature-meter"><div class="feature-meter-fill meter-red"></div></div>
+        <div style="margin-top:1rem;padding:.75rem;background:rgba(255,77,106,0.1);border:1px solid rgba(255,77,106,0.2);border-radius:6px;color:var(--red);font-size:.78rem">
+          ⚡ KILL SWITCH ACTIVATED — Agent terminated. $12.40 saved vs projected $890 burn.
+        </div>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">02 — BUDGETS</div>
+      <h3>Granular Budget Enforcement</h3>
+      <p>Set hard limits per agent, per team, per project, or per customer. When a budget is hit, AgentLedger blocks subsequent requests automatically. No more surprise invoices.</p>
+      <div style="margin-top:1.5rem;font-family:var(--mono);font-size:.78rem">
+        <div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--text3)">Engineering</span>
+          <span style="color:var(--green)">$340 / $500</span>
+        </div>
+        <div class="feature-meter" style="margin-top:.5rem"><div class="feature-meter-fill meter-amber"></div></div>
+        <div style="display:flex;justify-content:space-between;padding:.4rem 0;border-bottom:1px solid var(--border);margin-top:.75rem">
+          <span style="color:var(--text3)">Customer Support AI</span>
+          <span style="color:var(--red)">$487 / $500 ⚠</span>
+        </div>
+        <div class="feature-meter" style="margin-top:.5rem"><div class="feature-meter-fill meter-red" style="width:97%"></div></div>
+      </div>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">03 — SMART ROUTING</div>
+      <h3>Cost-Aware Model Selection</h3>
+      <p>Automatically route simple queries to cheaper models and reserve expensive models for complex reasoning. Reduce spend by 30-50% with zero quality loss on routine tasks.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">04 — ATTRIBUTION</div>
+      <h3>Cost-per-Feature, per-Customer, per-Team</h3>
+      <p>Know exactly what each feature, customer, and team costs in AI spend. Build unit economics that actually work. Price your AI features profitably.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-num">05 — ALERTS</div>
+      <h3>Real-Time Anomaly Alerts</h3>
+      <p>Slack, PagerDuty, and webhook alerts the moment spend deviates from normal patterns. Not email. Your runaway agent doesn't wait until 9 AM.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+<div class="section-inner">
+  <div class="section-label">Integration</div>
+  <h2 class="section-title">Two minutes to full cost intelligence.</h2>
+  <p class="section-sub">No SDK. No code instrumentation. No multi-day engineering sprint. Just one URL change.</p>
+  <div class="how-steps stagger">
+    <div class="how-step">
+      <h3>Swap Your Base URL</h3>
+      <p>Point your LLM API calls through AgentLedger's proxy. Works with OpenAI, Anthropic, Google, Mistral, and any OpenAI-compatible provider.</p>
+      <code>OPENAI_BASE_URL="https://proxy.agentledger.dev/v1"</code>
+    </div>
+    <div class="how-step">
+      <h3>Set Your Guardrails</h3>
+      <p>Configure budgets, kill switch thresholds, and alert channels in the dashboard. Takes 60 seconds per agent.</p>
+      <code>budget: $50/day | kill: loop > 20 iterations | alert: #ops-ai</code>
+    </div>
+    <div class="how-step">
+      <h3>Sleep Peacefully</h3>
+      <p>AgentLedger monitors every request in real-time. Runaway agents get killed. Budgets get enforced. You get a dashboard showing exactly where every dollar goes.</p>
+      <code>→ $23,400 saved this month across 47 agents</code>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- DASHBOARD PREVIEW -->
+<section id="dashboard" style="background:var(--bg2)">
+<div class="section-inner">
+  <div class="section-label">Dashboard</div>
+  <h2 class="section-title">Your AI spend, decoded.</h2>
+  <p class="section-sub">Real-time visibility into every agent, every token, every dollar.</p>
+  <div class="dash-preview">
+    <div class="dash-topbar">
+      <div class="dash-topbar-left">
+        <span class="dash-tab active">Overview</span>
+        <span class="dash-tab">Agents</span>
+        <span class="dash-tab">Budgets</span>
+        <span class="dash-tab">Incidents</span>
+      </div>
+      <span style="font-family:var(--mono);font-size:.75rem;color:var(--text3)">Last 7 days ▾</span>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-cell">
+        <div class="dash-cell-label">Total Spend</div>
+        <div class="dash-cell-value" style="color:var(--text)">$2,847</div>
+        <div class="dash-cell-change down">↓ 23% vs last week</div>
+      </div>
+      <div class="dash-cell">
+        <div class="dash-cell-label">Agents Active</div>
+        <div class="dash-cell-value" style="color:var(--blue)">47</div>
+        <div class="dash-cell-change" style="color:var(--text3)">3 paused by budget</div>
+      </div>
+      <div class="dash-cell">
+        <div class="dash-cell-label">Kill Switches Fired</div>
+        <div class="dash-cell-value" style="color:var(--red)">12</div>
+        <div class="dash-cell-change down">$8,340 saved</div>
+      </div>
+      <div class="dash-chart">
+        <div class="dash-cell-label">Daily Spend — Last 14 Days</div>
+        <div class="chart-bars" id="chart"></div>
+        <div class="chart-labels"><span>Feb 25</span><span>Mar 03</span><span>Mar 11</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing-section" id="pricing">
+<div class="section-inner" style="text-align:center">
+  <div class="section-label">Pricing</div>
+  <h2 class="section-title" style="max-width:none;margin-left:auto;margin-right:auto">Pays for itself in the first week.</h2>
+  <p class="section-sub" style="margin-left:auto;margin-right:auto">Average customer saves 12x their AgentLedger cost in prevented runaway spend alone.</p>
+  <div class="pricing-grid stagger">
+    <div class="price-card">
+      <div class="price-tier">Starter</div>
+      <div class="price-amount">$0<span>/mo</span></div>
+      <div class="price-desc">For indie developers and small projects testing the waters.</div>
+      <ul class="price-features">
+        <li>10,000 agent runs/month</li>
+        <li>3 agents monitored</li>
+        <li>Basic cost dashboard</li>
+        <li>Email alerts</li>
+        <li>Community support</li>
+        <li>7-day data retention</li>
+      </ul>
+      <a href="#signup" class="btn btn-outline price-cta">Get Started Free</a>
+    </div>
+    <div class="price-card popular">
+      <div class="price-tier">Pro</div>
+      <div class="price-amount">$79<span>/mo</span></div>
+      <div class="price-desc">For teams shipping agents to production. This is where ROI lives.</div>
+      <ul class="price-features">
+        <li>200,000 agent runs/month</li>
+        <li>Unlimited agents</li>
+        <li>Kill switch + loop detection</li>
+        <li>Budget enforcement per team</li>
+        <li>Slack + PagerDuty alerts</li>
+        <li>Smart model routing</li>
+        <li>Cost attribution & analytics</li>
+        <li>90-day data retention</li>
+      </ul>
+      <a href="#signup" class="btn btn-primary price-cta">Start 14-Day Free Trial</a>
+    </div>
+    <div class="price-card">
+      <div class="price-tier">Enterprise</div>
+      <div class="price-amount">Custom</div>
+      <div class="price-desc">For orgs with serious AI spend that demand serious control.</div>
+      <ul class="price-features">
+        <li>Unlimited everything</li>
+        <li>Self-hosted proxy option</li>
+        <li>SSO / SAML / SCIM</li>
+        <li>SOC 2 Type II compliant</li>
+        <li>Audit logs + compliance</li>
+        <li>Custom SLAs & support</li>
+        <li>Dedicated solutions engineer</li>
+        <li>Unlimited data retention</li>
+      </ul>
+      <a href="#signup" class="btn btn-outline price-cta">Talk to Sales</a>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SOCIAL PROOF -->
+<section>
+<div class="section-inner">
+  <div class="section-label">Results</div>
+  <h2 class="section-title">Teams that track spend, cut spend.</h2>
+  <div class="test-grid stagger">
+    <div class="test-card">
+      <div class="test-quote">"We had a customer support agent rack up $9,700 in a weekend. AgentLedger would have caught it in 4 minutes. We signed up Monday morning."</div>
+      <div class="test-author">
+        <div class="test-avatar">MR</div>
+        <div><div class="test-name">Marcus R.</div><div class="test-role">VP Engineering, Series B SaaS</div></div>
+      </div>
+      <div class="test-saving">Saved $14,200/month</div>
+    </div>
+    <div class="test-card">
+      <div class="test-quote">"The model routing alone cut our LLM bill by 34%. Most of our agent calls were simple lookups hitting GPT-4. Now they hit GPT-4o-mini automatically."</div>
+      <div class="test-author">
+        <div class="test-avatar">SK</div>
+        <div><div class="test-name">Sarah K.</div><div class="test-role">CTO, AI Startup</div></div>
+      </div>
+      <div class="test-saving">34% cost reduction</div>
+    </div>
+    <div class="test-card">
+      <div class="test-quote">"For the first time, I can tell the CFO exactly how much each AI-powered feature costs us per customer. That changed the entire budget conversation."</div>
+      <div class="test-author">
+        <div class="test-avatar">JL</div>
+        <div><div class="test-name">James L.</div><div class="test-role">Head of AI, Enterprise FinTech</div></div>
+      </div>
+      <div class="test-saving">Unit economics unlocked</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="signup">
+  <div class="section-label">Get Started</div>
+  <h2 class="section-title">Your next AI agent invoice<br>shouldn't be a surprise.</h2>
+  <p class="section-sub">Start free. See your first cost dashboard in 2 minutes. No credit card required.</p>
+  <div class="cta-actions">
+    <a href="#" class="btn btn-primary" style="padding:.85rem 2.5rem;font-size:1rem">Start Free — 10K Runs/mo →</a>
+    <a href="#" class="btn btn-outline" style="padding:.85rem 2.5rem;font-size:1rem">Book a Demo</a>
+  </div>
+  <p style="margin-top:1.5rem;color:var(--text3);font-size:.85rem">Trusted by 50+ teams in private beta · Avg. 12x ROI in month one</p>
+</section>
+
+<!-- FOOTER -->
+<footer>
+<div class="footer-inner">
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="logo">
+        <div class="logo-icon">AL</div>
+        AgentLedger
+      </div>
+      <p>The AI agent cost kill switch. Real-time cost intelligence, budget enforcement, and runaway protection for every AI agent in your stack.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="#">Features</a>
+      <a href="#">Pricing</a>
+      <a href="#">Documentation</a>
+      <a href="#">API Reference</a>
+      <a href="#">Changelog</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="#">About</a>
+      <a href="#">Blog</a>
+      <a href="#">Careers</a>
+      <a href="#">Contact</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Security</a>
+      <a href="#">SOC 2</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 AgentLedger, Inc. All rights reserved.</span>
+    <span>Built for teams who refuse to fly blind.</span>
+  </div>
+</div>
+</footer>
+
+<script>
+// Chart bars
+const chart = document.getElementById('chart');
+const values = [420,380,510,390,680,450,520,890,340,410,380,360,340,310];
+const max = Math.max(...values);
+values.forEach((v,i) => {
+  const bar = document.createElement('div');
+  bar.className = 'chart-bar';
+  const pct = (v / max) * 100;
+  bar.style.height = pct + '%';
+  bar.style.background = v > 600 ? 'var(--red)' : v > 450 ? 'var(--amber)' : 'var(--green)';
+  bar.style.opacity = '0';
+  bar.style.animation = `barGrow .5s ease ${i * .05}s forwards`;
+  chart.appendChild(bar);
+});
+
+const style = document.createElement('style');
+style.textContent = '@keyframes barGrow{from{opacity:0;height:0}to{opacity:1}}';
+document.head.appendChild(style);
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.stagger, .reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible') });
+}, { threshold: 0.15 });
+reveals.forEach(el => observer.observe(el));
+
+// Smooth nav
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if(target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+});
+</script>
+</body>
+</html>
